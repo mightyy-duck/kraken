@@ -1,0 +1,84 @@
+@config "../tailwind.config.js";
+@import "tailwindcss";
+* {
+  transition-property: background-color, box-shadow, border-color;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 600ms; 
+}
+
+@layer utilities {
+  /* Targeted class for specific containers */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #d4d4d8; /* Zinc 300 */
+    border-radius: 10px;
+  }
+
+  /* Hover effect for better UX */
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #a1a1aa; /* Zinc 400 */
+  }
+
+  /* Dark mode support using Tailwind's selector or media query */
+  :is(.dark) .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(171, 171, 171, 0.4);
+  }
+
+  :is(.dark) .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(171, 171, 171, 0.6);
+  }
+
+  /* Firefox support (Standard properties) */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #d4d4d8 transparent;
+  }
+
+  :is(.dark) .custom-scrollbar {
+    scrollbar-color: rgba(171, 171, 171, 0.4) transparent;
+  }
+}
+
+header{
+  padding-left: 0.5%;
+  padding-right: 0.5%;
+}
+
+header>ul:nth-child(1){
+  gap: 0;
+}
+
+header>ul:nth-child(1)>li:nth-child(2){
+  gap: 4;
+  margin-right: 2%;
+}
+
+body{
+font-family: var(--font-mono);
+}
+
+/* .custom-scrollbar::-webkit-scrollbar {
+          width: 4px;
+          height: 4px;
+          margin-left: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: #d4d4d8;
+          border-radius: 10px;
+        }
+        @media (prefers-color-scheme: dark) {
+          .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgb(171, 171, 171,0.4);
+          }
+        } */

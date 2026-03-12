@@ -1,0 +1,127 @@
+import { NextRequest, NextResponse } from "next/server";
+import { spawn } from "child_process";
+import path from "path";
+
+/**
+ * Utility to get the path to the yt-dlp binary 
+ * assuming the structure: project/bin/yt-dlp.exe
+ */
+const getBinaryPath = () => {
+  return path.join(process.cwd(), "bin", "yt-dlp.exe");
+};
+
+/**
+ * Helper to format bytes to human readable string
+ */
+const formatBytes = (bytes: number) => {
+  if (!bytes || bytes === 0) return "N/A";
+  const k = 1024;
+  const sizes = ["Bytes", "KiB", "MiB", "GiB", "TiB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+};
+
+/**
+ * Helper to run a command and return a promise with the output
+ */
+const runYtdlp = (args: string[]): Promise<{ stdout: string; stderr: string }> => {
+  return new Promise((resolve, reject) => {
+    const ytdlp = getBinaryPath();
+    const proc = spawn(ytdlp, args);
+
+    let stdout = "";
+    let stderr = "";
+
+    proc.stdout.on("data", (data) => (stdout += data.toString()));
+    proc.stderr.on("data", (data) => (stderr += data.toString()));
+
+    proc.on("close", (code) => {
+      if (code === 0) {
+        resolve({ stdout, stderr });
+      } else {
+        reject(new Error(`Process exited with code ${code}: ${stderr}`));
+      }
+    });
+  });
+};
+
+/**
+ * POST /api/ytdl
+ * Body: { url, action: 'formats' | 'download', format?: string }
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { url, action, format } = body;
+
+    if (!url) {
+      return NextResponse.json({ success: false, error: "URL is required" }, { status: 400 });
+    }
+
+    // --- CASE 1: Fetching Formats using JSON output (-j) ---
+    if (action === "formats") {
+      // Use -j to get the full metadata in JSON format
+      const { stdout } = await runYtdlp(["-j", url]);
+      
+      const fullData = JSON.parse(stdout);
+      
+      // Map the yt-dlp JSON format array to our UI format
+      const formats = fullData.formats.map((f: any) => {
+        // Identify stream type
+        let type = "both";
+        if (f.vcodec === "none" && f.acodec !== "none") type = "audio";
+        else if (f.acodec === "none" && f.vcodec !== "none") type = "video";
+        else if (f.vcodec === "none" && f.acodec === "none") type = "storyboard";
+
+        return {
+          id: f.format_id,
+          ext: f.ext,
+          resolution: f.resolution || (f.width && f.height ? `${f.width}x${f.height}` : "audio only"),
+          fps: f.fps ? String(Math.round(f.fps)) : "1",
+          filesize: formatBytes(f.filesize || f.filesize_approx),
+          vcodec: f.vcodec || "none",
+          acodec: f.acodec || "none",
+          info: f.format_note || "",
+          type: type
+        };
+      });
+
+      return NextResponse.json({ 
+        success: true, 
+        title: fullData.title,
+        id: fullData.id,
+        formats
+      });
+    }
+
+    // --- CASE 2: Download/Merge Process ---
+    if (action === "download") {
+      if (!format) {
+        return NextResponse.json({ success: false, error: "Format is required for download" }, { status: 400 });
+      }
+
+      const { stdout, stderr } = await runYtdlp([
+        "-f", format,
+        "--merge-output-format", "mp4",
+        "--no-playlist",
+        url
+      ]);
+
+      return NextResponse.json({ 
+        success: true, 
+        message: "Processing completed successfully",
+        stdout,
+        stderr
+      });
+    }
+
+    return NextResponse.json({ success: false, error: "Invalid action" }, { status: 400 });
+
+  } catch (error: any) {
+    console.error("[API ERROR]:", error);
+    return NextResponse.json({ 
+      success: false, 
+      error: error.message || "An unexpected error occurred" 
+    }, { status: 500 });
+  }
+}

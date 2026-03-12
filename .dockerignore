@@ -1,0 +1,24 @@
+# Dependencies
+node_modules
+
+# Next.js build folder
+.next
+
+# Git folder
+.git
+
+# Environment variables
+# .env
+.env.local
+# .env.production
+.env.development
+
+# Log files
+*.log
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+/scripts/*
+/notes/*
