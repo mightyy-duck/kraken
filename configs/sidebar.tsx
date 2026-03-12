@@ -19,6 +19,7 @@ import {
   Unplug,
   User,
   Zap,
+  Youtube,
 } from "lucide-react";
 
 // experimental
@@ -146,6 +147,10 @@ export const SIDEBAR_CONFIG: SidebarConfigProps[] = [
   {
     title: "Tools",
     path: "tools",
-    items: [],
+    items: [ {
+            path: "ytdl",
+            icon: <Youtube size={16} />,
+            title: "YTDL",
+          },],
   },
 ];
